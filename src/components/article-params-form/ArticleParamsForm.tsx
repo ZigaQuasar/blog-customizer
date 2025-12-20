@@ -5,6 +5,7 @@ import { RadioGroup } from 'src/ui/radio-group';
 import { Separator } from 'src/ui/separator';
 
 import styles from './ArticleParamsForm.module.scss';
+import clsx from 'clsx';
 
 import { ReactElement, useState, useRef, useEffect } from 'react';
 import {
@@ -44,6 +45,8 @@ export const ArticleParamsForm = ({
 	}, [isOpen, currentArticleState]);
 
 	useEffect(() => {
+		if (!isOpen) return;
+
 		const handleClickOutside = (e: MouseEvent) => {
 			if (
 				sidebarRef.current &&
@@ -51,14 +54,22 @@ export const ArticleParamsForm = ({
 			) {
 				onOpenChange(false);
 			}
-			if (isOpen) {
-				document.addEventListener('mousedown', handleClickOutside);
-			}
-			return () => {
-				document.removeEventListener('mousedown', handleClickOutside);
-			};
 		};
-	});
+
+		const handleEscape = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') {
+				onOpenChange(false);
+			}
+		};
+
+		document.addEventListener('mousedown', handleClickOutside);
+		document.addEventListener('keydown', handleEscape);
+
+		return () => {
+			document.removeEventListener('mousedown', handleClickOutside);
+			document.removeEventListener('keydown', handleEscape);
+		};
+	}, [isOpen, onOpenChange]);
 
 	const handleChange = (key: keyof ArticleStateType, option: OptionType) => {
 		setFormState((prev) => ({
@@ -82,10 +93,11 @@ export const ArticleParamsForm = ({
 			<ArrowButton isOpen={isOpen} onClick={() => onOpenChange(!isOpen)} />
 			<aside
 				ref={sidebarRef}
-				className={`${styles.container} ${
-					isOpen ? styles.container_open : ''
-				}`}>
+				className={clsx(styles.container, {
+					[styles.container_open]: isOpen,
+				})}>
 				<form className={styles.form} onSubmit={handleSubmit}>
+					<h2 className={styles.title}>Задайте параметры</h2>
 					<Select
 						title='Шрифт'
 						options={fontFamilyOptions}
